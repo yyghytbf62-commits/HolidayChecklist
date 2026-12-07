@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Holiday checklist</title>
+<style>
+:root{--bg:#eef4f5;--card:#fff;--ink:#12303a;--mute:#5d7a83;--line:#d5e3e6;--accent:#1f7a8c;--accent-ink:#fff;--buy:#e8a317;--buy-bg:#fdf1d3;--done:#9ab3b9;--danger:#c4432f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1c21;--card:#16292f;--ink:#e6f1f3;--mute:#8aa6ad;--line:#27414a;--accent:#4fb3c6;--accent-ink:#06222a;--buy:#f0b73a;--buy-bg:#3a2f12;--done:#5d7a83;--danger:#ef7d6a}}
+:root[data-theme="dark"]{--bg:#0e1c21;--card:#16292f;--ink:#e6f1f3;--mute:#8aa6ad;--line:#27414a;--accent:#4fb3c6;--accent-ink:#06222a;--buy:#f0b73a;--buy-bg:#3a2f12;--done:#5d7a83;--danger:#ef7d6a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 "Avenir Next",ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:80px}
+#app{max-width:760px;margin:0 auto;padding:0 14px}
+header{padding:18px 2px 8px;display:flex;gap:10px;align-items:center}
+.title{flex:1;min-width:0;font:700 26px/1.15 inherit;border:0;background:transparent;color:var(--ink);padding:6px 4px;border-radius:8px;width:100%}
+.title:focus{outline:2px solid var(--accent)}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.btn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.armed{background:var(--danger);color:#fff}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;min-height:56px;padding:6px 16px;border-radius:14px 14px 14px 4px;border:1.5px solid var(--line);background:var(--card);text-align:left}
+.tab b{display:block;font-size:15px}
+.tab small{color:var(--mute);font-size:12.5px}
+.tab.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tab.on small{color:var(--bg);opacity:.75}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:2px 2px 12px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .25s}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.cat{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden}
+.cat-h{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 14px;min-height:50px}
+.cat-h .name{flex:1;font-weight:700;font-size:17px;background:none;border:0;text-align:left;padding:10px 0;min-height:44px}
+.cat-h input.name{border-bottom:1.5px dashed var(--line);color:var(--ink);min-width:0}
+.cnt{color:var(--mute);font-size:14px}
+.chev{width:44px;height:44px;border:0;background:none;font-size:18px;color:var(--mute)}
+.item{display:flex;align-items:center;gap:8px;padding:2px 10px 2px 8px;border-top:1px solid var(--line);min-height:52px}
+.chk{flex:0 0 44px;height:44px;border:0;background:none;display:grid;place-items:center}
+.chk span{width:26px;height:26px;border-radius:8px;border:2px solid var(--accent);display:grid;place-items:center;font-size:16px;color:transparent}
+.item.done .chk span{background:var(--accent);color:var(--accent-ink)}
+.txt{flex:1;min-width:0;padding:8px 0;overflow-wrap:anywhere}
+.item.done .txt{color:var(--done);text-decoration:line-through}
+input.txt{background:none;border:0;border-bottom:1.5px dashed var(--line);color:var(--ink);font:inherit;padding:8px 0;margin:4px 0}
+.qty{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.qty button{width:34px;height:40px;border:0;background:none;font-size:20px;line-height:1}
+.qty output{min-width:24px;text-align:center;font-weight:700}
+.buy{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:none;font-size:19px;opacity:.55}
+.buy.on{background:var(--buy-bg);border-color:var(--buy);opacity:1}
+.x{width:40px;height:44px;border:0;background:none;color:var(--danger);font-size:20px}
+.add{display:flex;gap:8px;padding:8px 10px;border-top:1px solid var(--line)}
+.add input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:0 12px}
+.add input:focus,.sec-set input:focus{outline:2px solid var(--accent)}
+.sec-set{background:var(--card);border:1.5px dashed var(--accent);border-radius:16px;padding:12px;margin-bottom:12px;display:grid;gap:10px}
+.sec-set input[type=text]{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:0 12px}
+.sec-set label{display:flex;gap:10px;align-items:center;min-height:44px}
+.sec-set input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.empty{text-align:center;color:var(--mute);padding:28px 10px}
+.hint{color:var(--mute);font-size:13.5px;margin:4px 2px 14px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:420px){.item{flex-wrap:wrap}.item .qty,.item .buy{margin-left:52px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+var K='holiday-checklist-v1';
+function uid(){return Math.random().toString(36).slice(2,9)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function C(name,items,pack){return{id:uid(),name:name,items:items.map(function(t){var q=Array.isArray(t);return{id:uid(),text:q?t[0]:t,done:false,qty:q?t[1]:1,buy:false}})}}
+function defaults(){return{title:'Holiday checklist',sections:[
+{id:uid(),name:'Prep work',pack:false,cats:[
+C('Bookings',['Book flights','Book accommodation','Book airport transfers','Reserve tours and activities']),
+C('Documents',['Check passport validity','Apply for visas or travel authorisations','Buy travel insurance','Print or save booking confirmations']),
+C('Money',['Tell the bank about travel','Order foreign currency','Set a trip budget']),
+C('Health',['Check vaccinations','Refill prescriptions','Pack-ready first aid kit'])]},
+{id:uid(),name:'Packing list',pack:true,cats:[
+C('Clothing',[['T-shirts / tops',5],['Shorts / trousers',3],['Underwear',7],['Socks',5],['Sleepwear',2],['Light jacket',1],['Swimwear',2],['Comfortable shoes',1]]),
+C('Toiletries',[['Toothbrush and toothpaste',1],['Shampoo and conditioner',1],['Deodorant',1],['Sunscreen',1],['Hair brush',1]]),
+C('Tech',[['Phone charger',1],['Power adaptor',1],['Power bank',1],['Headphones',1]]),
+C('Travel documents',[['Passport',1],['Wallet and cards',1],['Insurance details',1]]),
+C('Health and extras',[['Medication',1],['Sunglasses',1],['Reusable water bottle',1],['Day bag',1]])]},
+{id:uid(),name:'Lead up',pack:false,cats:[
+C('One week before',['Check weather forecast','Arrange pet care','Arrange mail collection','Download offline maps and entertainment','Buy any items flagged to purchase']),
+C('Two days before',['Check in online','Charge devices and power banks','Confirm transfers','Wash clothes you want to take']),
+C('The day before',['Pack bags and weigh them','Set alarms','Lay out travel outfit'])]},
+{id:uid(),name:'Final checks',pack:false,cats:[
+C('Before leaving home',['Passport and wallet in bag','Phone, charger and tickets ready','Take out the bins','Fridge cleared of perishables','Windows and doors locked','Power and appliances off','Leave a spare key or contact with someone you trust'])]}]}}
+var S=null;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!S.sections||!S.sections.length)S=defaults();
+var ui={tab:S.sections[0].id,edit:false,buyOnly:false,armed:null,focus:null,collapsed:{}};
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+function sec(){return S.sections.find(function(s){return s.id===ui.tab})||S.sections[0]}
+function counts(s){var t=0,d=0;s.cats.forEach(function(c){c.items.forEach(function(i){t++;if(i.done)d++})});return[d,t]}
+function arm(key){if(ui.armed===key){ui.armed=null;return true}ui.armed=key;setTimeout(function(){if(ui.armed===key){ui.armed=null;render()}},3000);render();return false}
+function render(){
+var s=sec();ui.tab=s.id;var e=ui.edit;
+var h='<header><input class="title" data-a="title" value="'+esc(S.title)+'" aria-label="Checklist title"><button class="btn'+(e?' on':'')+'" data-a="edit">'+(e?'Done':'Edit')+'</button></header>';
+h+='<nav class="tabs">'+S.sections.map(function(x){var c=counts(x);return'<button class="tab'+(x.id===s.id?' on':'')+'" data-a="tab" data-s="'+x.id+'"><b>'+esc(x.name)+'</b><small>'+c[0]+' of '+c[1]+' done</small></button>'}).join('')+(e?'<button class="tab" data-a="addsec"><b>+ Section</b><small>Add new</small></button>':'')+'</nav>';
+var c=counts(s),pct=c[1]?Math.round(c[0]/c[1]*100):0;
+h+='<div class="bar" role="progressbar" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div>';
+var tools='';
+if(s.pack){var nb=0;s.cats.forEach(function(k){k.items.forEach(function(i){if(i.buy)nb++})});tools+='<button class="btn'+(ui.buyOnly?' on':'')+'" data-a="buyonly">🛒 To buy ('+nb+')</button>'}
+tools+='<button class="btn'+(ui.armed==='reset'?' armed':'')+'" data-a="reset">'+(ui.armed==='reset'?'Tap again to clear ticks':'Clear ticks')+'</button>';
+h+='<div class="tools">'+tools+'</div>';
+if(e){h+='<div class="sec-set"><input type="text" data-a="secname" value="'+esc(s.name)+'" aria-label="Section name"><label><input type="checkbox" data-a="secpack"'+(s.pack?' checked':'')+'> Packing mode (quantities and 🛒 buy flag)</label><div class="row"><button class="btn" data-a="secleft">← Move</button><button class="btn" data-a="secright">Move →</button>'+(S.sections.length>1?'<button class="btn danger'+(ui.armed==='delsec'?' armed':'')+'" data-a="delsec">'+(ui.armed==='delsec'?'Tap again to delete':'Delete section')+'</button>':'')+'</div></div>'}
+var shown=0;
+s.cats.forEach(function(k){
+var items=k.items.filter(function(i){return!(s.pack&&ui.buyOnly)||i.buy});
+if(ui.buyOnly&&s.pack&&!items.length&&!e)return;shown++;
+var d=0;k.items.forEach(function(i){if(i.done)d++});
+var col=ui.collapsed[k.id]&&!e;
+h+='<section class="cat"><div class="cat-h">'+(e?'<input class="name" data-a="catname" data-c="'+k.id+'" value="'+esc(k.name)+'" aria-label="Category name">':'<button class="name" data-a="fold" data-c="'+k.id+'">'+esc(k.name)+'</button>')+'<span class="cnt">'+d+'/'+k.items.length+'</span>'+(e?'<button class="x'+(ui.armed==='dc'+k.id?' armed':'')+'" data-a="delcat" data-c="'+k.id+'" aria-label="Delete category">'+(ui.armed==='dc'+k.id?'Sure?':'🗑')+'</button>':'<button class="chev" data-a="fold" data-c="'+k.id+'" aria-label="Expand or collapse">'+(col?'▸':'▾')+'</button>')+'</div>';
+if(!col){items.forEach(function(i){
+h+='<div class="item'+(i.done?' done':'')+'"><button class="chk" data-a="done" data-c="'+k.id+'" data-i="'+i.id+'" aria-label="Tick '+esc(i.text)+'"><span>✓</span></button>'+(e?'<input class="txt" data-a="itemtxt" data-c="'+k.id+'" data-i="'+i.id+'" value="'+esc(i.text)+'">':'<span class="txt">'+esc(i.text)+'</span>');
+if(s.pack)h+='<div class="qty"><button data-a="dec" data-c="'+k.id+'" data-i="'+i.id+'" aria-label="Fewer">−</button><output>'+i.qty+'</output><button data-a="inc" data-c="'+k.id+'" data-i="'+i.id+'" aria-label="More">+</button></div><button class="buy'+(i.buy?' on':'')+'" data-a="buy" data-c="'+k.id+'" data-i="'+i.id+'" aria-label="Needs purchasing" aria-pressed="'+!!i.buy+'">🛒</button>';
+if(e)h+='<button class="x" data-a="delitem" data-c="'+k.id+'" data-i="'+i.id+'" aria-label="Delete item">✕</button>';
+h+='</div>'});
+if(!items.length)h+='<div class="item"><span class="txt" style="color:var(--mute)">No items yet</span></div>';
+h+='<div class="add"><input data-add="'+k.id+'" placeholder="Add '+(s.pack?'an item':'a task')+'…" aria-label="Add to '+esc(k.name)+'"><button class="btn" data-a="add" data-c="'+k.id+'">Add</button></div>'}
+h+='</section>'});
+if(!shown)h+='<div class="empty">Nothing flagged to buy. Tap 🛒 on an item to flag it.</div>';
+if(e)h+='<div class="sec-set"><div class="row"><input type="text" data-newcat placeholder="New category name" style="flex:1;min-width:0"><button class="btn on" data-a="addcat">Add category</button></div></div><p class="hint">Edit mode: rename anything, add or remove categories, and reorder or delete sections. Your changes save on this device automatically.</p>';
+document.getElementById('app').innerHTML=h;
+if(ui.focus){var f=document.querySelector('[data-add="'+ui.focus+'"]');if(f)f.focus();ui.focus=null}}
+function find(c,i){var k=sec().cats.find(function(x){return x.id===c});return[k,k&&i?k.items.find(function(x){return x.id===i}):null]}
+function addItem(c){var inp=document.querySelector('[data-add="'+c+'"]');var v=inp&&inp.value.trim();if(!v)return;var k=find(c)[0];k.items.push({id:uid(),text:v,done:false,qty:1,buy:false});save();ui.focus=c;render()}
+document.addEventListener('click',function(ev){
+var b=ev.target.closest('[data-a]');if(!b||b.tagName==='INPUT')return;
+var a=b.dataset.a,c=b.dataset.c,i=b.dataset.i,s=sec(),r,it;
+if(a==='tab'){ui.tab=b.dataset.s;ui.buyOnly=false;render();return}
+if(a==='edit'){ui.edit=!ui.edit;render();return}
+if(a==='buyonly'){ui.buyOnly=!ui.buyOnly;render();return}
+if(a==='fold'){ui.collapsed[c]=!ui.collapsed[c];render();return}
+if(a==='reset'){if(arm('reset')){s.cats.forEach(function(k){k.items.forEach(function(x){x.done=false})});save();render()}return}
+if(a==='addsec'){var n={id:uid(),name:'New section',pack:false,cats:[]};S.sections.push(n);ui.tab=n.id;save();render();return}
+if(a==='delsec'){if(arm('delsec')){S.sections=S.sections.filter(function(x){return x!==s});ui.tab=S.sections[0].id;save();render()}return}
+if(a==='secleft'||a==='secright'){var x=S.sections.indexOf(s),y=a==='secleft'?x-1:x+1;if(y>=0&&y<S.sections.length){S.sections.splice(x,1);S.sections.splice(y,0,s);save();render()}return}
+if(a==='addcat'){var inp=document.querySelector('[data-newcat]');var v=inp.value.trim()||'New category';s.cats.push({id:uid(),name:v,items:[]});save();render();return}
+if(a==='delcat'){if(arm('dc'+c)){s.cats=s.cats.filter(function(k){return k.id!==c});save();render()}return}
+if(a==='add'){addItem(c);return}
+r=find(c,i);it=r[1];if(!it&&a!=='x')return;
+if(a==='done')it.done=!it.done;
+else if(a==='inc')it.qty=Math.min(99,it.qty+1);
+else if(a==='dec')it.qty=Math.max(1,it.qty-1);
+else if(a==='buy')it.buy=!it.buy;
+else if(a==='delitem')r[0].items=r[0].items.filter(function(x){return x!==it});
+save();render()});
+document.addEventListener('change',function(ev){
+var t=ev.target,a=t.dataset.a;if(!a)return;var s=sec();
+if(a==='title')S.title=t.value.trim()||'Holiday checklist';
+else if(a==='secname'){s.name=t.value.trim()||'Section';save();render();return}
+else if(a==='secpack'){s.pack=t.checked;save();render();return}
+else if(a==='catname'){var k=find(t.dataset.c)[0];k.name=t.value.trim()||'Category'}
+else if(a==='itemtxt'){var r=find(t.dataset.c,t.dataset.i);if(r[1])r[1].text=t.value.trim()||r[1].text}
+save()});
+document.addEventListener('keydown',function(ev){
+if(ev.key==='Enter'&&ev.target.dataset&&ev.target.dataset.add){ev.preventDefault();addItem(ev.target.dataset.add)}
+if(ev.key==='Enter'&&ev.target.hasAttribute&&ev.target.hasAttribute('data-newcat')){ev.preventDefault();document.querySelector('[data-a=addcat]').click()}});
+render();
+</script>
+</body>
+</html>
