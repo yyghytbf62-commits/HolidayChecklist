@@ -74,6 +74,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:0 0 
 .sechd b{font-size:17px}
 .sechd button{min-height:40px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
 .err{color:var(--danger);font-weight:600;margin:8px 2px}
+.ta{width:100%;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.4 ui-monospace,Menlo,monospace;padding:10px;resize:vertical}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:420px){.item{flex-wrap:wrap}.item .qty,.item .buy{margin-left:52px}.item.tp .qty{margin-left:6px}}
 </style>
@@ -107,7 +109,10 @@ C('The day before',['Pack bags and weigh them','Set alarms','Lay out travel outf
 C('Before leaving home',['Passport and wallet in bag','Phone, charger and tickets ready','Take out the bins','Fridge cleared of perishables','Windows and doors locked','Power and appliances off','Leave a spare key with someone you trust'])]}]}
 var S=null;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!S.lists||!S.tpl)S={tpl:{sections:defaults()},lists:[]};
-var ui={view:'home',cur:null,tab:null,edit:false,buyOnly:false,armed:null,focus:null,collapsed:{},sel:{},newname:'',err:false};
+var ui={view:'home',cur:null,tab:null,edit:false,buyOnly:false,armed:null,focus:null,collapsed:{},sel:{},newname:'',err:false,panel:false,importText:'',msg:''};
+function exportJSON(){return JSON.stringify({app:'holiday-checklist',version:2,exported:new Date().toISOString(),data:S},null,1)}
+function parseBackup(t){var o;try{o=JSON.parse(t)}catch(e){return null}var d=o&&o.data?o.data:o;return d&&d.tpl&&Array.isArray(d.tpl.sections)&&Array.isArray(d.lists)?d:null}
+function reid(secs){return JSON.parse(JSON.stringify(secs||[])).map(function(s){s.id=uid();(s.cats||[]).forEach(function(c){c.id=uid();(c.items||[]).forEach(function(i){i.id=uid()})});return s})}
 function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
 function curList(){return S.lists.find(function(l){return l.id===ui.cur})}
 function doc(){return ui.view==='tpl'?S.tpl:curList()}
@@ -120,7 +125,9 @@ var h='<header><h1>Holiday lists</h1><button class="btn" data-a="opentpl">Defaul
 if(!S.lists.length)h+='<div class="empty">No lists yet. Tap “New list” to start one from your defaults.</div>';
 S.lists.forEach(function(l){var c=counts(l);
 h+='<div class="lcard"><button class="lopen" data-a="open" data-l="'+l.id+'"><b>'+esc(l.name)+'</b><small>'+c[0]+' of '+c[1]+' done'+(c[2]?' · '+c[2]+' to buy':'')+'</small>'+bar(c[0],c[1])+'</button><div class="lside"><button data-a="dup" data-l="'+l.id+'">Copy</button><button class="'+(ui.armed==='dl'+l.id?'armed':'')+'" style="color:var(--danger)" data-a="dellist" data-l="'+l.id+'">'+(ui.armed==='dl'+l.id?'Sure?':'Delete')+'</button></div></div>'});
-return h+'<p class="hint">Lists and defaults save on this device automatically.</p>'}
+var p='<div class="row" style="margin-top:6px"><button class="btn'+(ui.panel?' on':'')+'" data-a="backup">Backup and restore</button></div>';
+if(ui.panel)p+='<div class="sec-set" style="margin-top:12px"><b>Export everything</b><div class="row"><button class="btn" data-a="exp">Download file</button><button class="btn" data-a="copy">Copy as text</button></div><b>Import</b><label class="btn" style="display:grid;place-items:center">Choose backup file<input class="vh" type="file" accept=".json,application/json,text/plain" data-a="file"></label><textarea class="ta" data-a="imptext" rows="5" placeholder="…or paste backup text here" aria-label="Backup text">'+esc(ui.importText)+'</textarea><div class="row"><button class="btn'+(ui.armed==='imp'?' armed':'')+'" data-a="impreplace">'+(ui.armed==='imp'?'Tap again to replace everything':'Replace all data')+'</button><button class="btn" data-a="impadd">Add as new lists</button></div>'+(ui.msg?'<p class="hint" style="margin:0">'+esc(ui.msg)+'</p>':'')+'</div>';
+return h+p+'<p class="hint">Lists and defaults save on this device automatically.</p>'}
 function newView(){
 var h='<header><button class="btn" data-a="back">‹ Back</button><h1>New list</h1></header><div class="sec-set"><input type="text" data-a="newname" value="'+esc(ui.newname)+'" placeholder="List name, e.g. Bali July" aria-label="List name"></div><p class="hint">Choose which categories to include. Items come from your defaults, and you can change them afterwards.</p>';
 S.tpl.sections.forEach(function(s){var all=s.cats.length&&s.cats.every(function(c){return ui.sel[c.id]});
@@ -169,9 +176,14 @@ function addItem(c){var inp=document.querySelector('[data-add="'+c+'"]');var v=i
 function go(v){ui.view=v;ui.edit=false;ui.buyOnly=false;ui.tab=null;ui.armed=null;render();window.scrollTo(0,0)}
 function newIds(secs){return secs.map(function(s){return{id:uid(),name:s.name,pack:s.pack,cats:s.cats.map(function(c){return{id:uid(),name:c.name,items:c.items.map(function(i){return{id:uid(),text:i.text,done:false,qty:i.qty||1,buy:!!i.buy}})}})}})}
 document.addEventListener('click',function(ev){
-var b=ev.target.closest('[data-a]');if(!b||b.tagName==='INPUT')return;
+var b=ev.target.closest('[data-a]');if(!b||b.tagName==='INPUT'||b.tagName==='TEXTAREA')return;
 var a=b.dataset.a,c=b.dataset.c,i=b.dataset.i,l=b.dataset.l,d,s,r,it;
 if(a==='back'){go('home');return}
+if(a==='backup'){ui.panel=!ui.panel;ui.msg='';ui.armed=null;render();return}
+if(a==='exp'){var js=exportJSON();try{var bl=new Blob([js],{type:'application/json'}),u=URL.createObjectURL(bl),an=document.createElement('a');an.href=u;an.download='holiday-checklist-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(an);an.click();an.remove();setTimeout(function(){URL.revokeObjectURL(u)},2000);ui.msg='Backup downloaded. If nothing happened, use Copy as text instead.'}catch(e){ui.importText=js;ui.msg='Download isn’t available here. The backup text is in the box below: select it all and copy it.'}render();return}
+if(a==='copy'){var js2=exportJSON();var fb=function(){ui.importText=js2;ui.msg='Couldn’t copy automatically. The backup text is in the box below: select it all and copy it.';render()};try{navigator.clipboard.writeText(js2).then(function(){ui.msg='Backup copied. Paste it into a note or message to keep it.';render()},fb)}catch(e){fb()}return}
+if(a==='impreplace'){var dd=parseBackup(ui.importText);if(!dd){ui.msg='That doesn’t look like a backup. Choose a file or paste the backup text first.';render();return}if(arm('imp')){S=dd;save();ui.importText='';ui.cur=null;ui.msg='Imported. Everything has been replaced.';render()}return}
+if(a==='impadd'){var d2=parseBackup(ui.importText);if(!d2){ui.msg='That doesn’t look like a backup. Choose a file or paste the backup text first.';render();return}d2.lists.forEach(function(x){S.lists.push({id:uid(),name:x.name||'Imported list',created:x.created||Date.now(),sections:reid(x.sections)})});save();ui.importText='';ui.msg='Added '+d2.lists.length+' list(s). Your defaults were left as they are.';render();return}
 if(a==='opentpl'){go('tpl');return}
 if(a==='open'){ui.cur=l;go('list');return}
 if(a==='new'){ui.sel={};S.tpl.sections.forEach(function(x){x.cats.forEach(function(k){ui.sel[k.id]=true})});ui.newname='';ui.err=false;go('new');return}
@@ -201,9 +213,10 @@ else if(a==='dec')it.qty=Math.max(1,it.qty-1);
 else if(a==='buy')it.buy=!it.buy;
 else if(a==='delitem')r[0].items=r[0].items.filter(function(x){return x!==it});
 save();render()});
-document.addEventListener('input',function(ev){if(ev.target.dataset.a==='newname')ui.newname=ev.target.value});
+document.addEventListener('input',function(ev){var x=ev.target.dataset.a;if(x==='newname')ui.newname=ev.target.value;if(x==='imptext')ui.importText=ev.target.value});
 document.addEventListener('change',function(ev){
 var t=ev.target,a=t.dataset.a;if(!a)return;
+if(a==='file'){var f=t.files&&t.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){ui.importText=String(rd.result);ui.msg=parseBackup(ui.importText)?'File loaded. Now choose Replace all data or Add as new lists.':'That file doesn’t look like a backup from this app.';render()};rd.onerror=function(){ui.msg='Couldn’t read that file.';render()};rd.readAsText(f);return}
 if(a==='selcat'){ui.sel[t.dataset.c]=t.checked;ui.err=false;render();return}
 if(a==='newname')return;
 var d=doc(),s=sec();
