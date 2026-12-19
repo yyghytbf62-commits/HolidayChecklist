@@ -84,9 +84,23 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:0 0 
 .item.dragging{position:relative;z-index:5;background:var(--card);box-shadow:0 8px 22px rgba(0,0,0,.28);transition:none;border-radius:12px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .item{flex-wrap:wrap}
-.sub{flex-basis:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 0 10px 52px}
+.item:not(.ed):not(.tp){flex-wrap:nowrap;gap:6px}
+.item:not(.tp) .chk{flex:0 0 38px;width:38px}
+.ng{display:flex;align-items:center;gap:4px;flex:0 0 auto}
 .lbl{color:var(--mute);font-size:13px}
-.lbl+.qty{margin-right:8px}
+.lbl.el{display:none}
+.qty.c{width:70px;flex:0 0 70px}
+.qty.c button{width:23px;height:36px;font-size:18px}
+.qty.c output{flex:1;min-width:0;font-size:15px}
+.item .buy{flex:0 0 36px;width:36px;height:36px;font-size:17px}
+.colh{display:flex;justify-content:flex-end;gap:6px;padding:6px 10px 0 0;color:var(--mute);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.colh span{width:70px;text-align:center}
+.colh::after{content:"";width:36px}
+.ed .lbl.el{display:inline}
+.ed .txt{flex:1 1 130px}
+.ed .grip,.ed .x{order:1}
+.ed .ng,.ed .buy{order:2}
+.ed .ng:first-of-type{margin-left:44px}
 .qty.full{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .qty.full button{color:var(--accent-ink)}
 #snack{max-width:calc(100vw - 28px)}
@@ -129,7 +143,7 @@ function norm(d){var f=function(secs){(secs||[]).forEach(function(s){(s.cats||[]
 function sync(i){i.done=(i.packed||0)>=i.qty}
 function prog(x){var n=0,t=0;x.cats.forEach(function(c){c.items.forEach(function(i){if(x.pack){t+=i.qty||1;n+=Math.min(i.packed||0,i.qty||1)}else{t++;if(i.done)n++}})});return[n,t]}
 function pkUnits(k){var n=0,t=0;k.items.forEach(function(i){t+=i.qty||1;n+=Math.min(i.packed||0,i.qty||1)});return n+'/'+t+' packed'}
-function sub(i,ids){var p=i.packed||0;return'<div class="sub"><span class="lbl">Need</span><div class="qty"><button data-a="dec"'+ids+' aria-label="Fewer needed">−</button><output>'+i.qty+'</output><button data-a="inc"'+ids+' aria-label="More needed">+</button></div><span class="lbl">Packed</span><div class="qty'+(p>=i.qty?' full':'')+'"><button data-a="pdec"'+ids+' aria-label="Fewer packed">−</button><output>'+p+'</output><button data-a="pinc"'+ids+' aria-label="More packed">+</button></div></div>'}
+function nps(i,ids){var p=i.packed||0;return'<div class="ng"><span class="lbl el">Need</span><div class="qty c"><button data-a="dec"'+ids+' aria-label="Fewer needed">−</button><output>'+i.qty+'</output><button data-a="inc"'+ids+' aria-label="More needed">+</button></div></div><div class="ng"><span class="lbl el">Packed</span><div class="qty c'+(p>=i.qty?' full':'')+'"><button data-a="pdec"'+ids+' aria-label="Fewer packed">−</button><output>'+p+'</output><button data-a="pinc"'+ids+' aria-label="More packed">+</button></div></div>'}
 function toast(m){hideUndo();var el=document.getElementById('snack');el.innerHTML='<span>'+esc(m)+'</span><button data-a="toastok">OK</button>';el.hidden=false;undoT=setTimeout(hideUndo,6000)}
 function pushItem(ts,k,ni){var added=0,skipped=0;
 S.lists.forEach(function(l){if(!ui.pushLists[l.id])return;
@@ -187,13 +201,12 @@ if(!tpl&&ui.buyOnly&&s.pack&&!items.length&&!e)return;shown++;
 var dn=0;k.items.forEach(function(i){if(i.done)dn++});
 var col=ui.collapsed[k.id]&&!e;
 h+='<section class="cat"><div class="cat-h">'+(e?'<input class="name" data-a="catname" data-c="'+k.id+'" value="'+esc(k.name)+'" aria-label="Category name">':'<button class="name" data-a="fold" data-c="'+k.id+'">'+esc(k.name)+'</button>')+'<span class="cnt">'+(tpl?k.items.length:(s.pack?pkUnits(k):dn+'/'+k.items.length))+'</span>'+(e?'<button class="x'+(ui.armed==='dc'+k.id?' armed':'')+'" data-a="delcat" data-c="'+k.id+'" aria-label="Delete category">'+(ui.armed==='dc'+k.id?'Sure?':'🗑')+'</button>':'<button class="chev" data-a="fold" data-c="'+k.id+'" aria-label="Expand or collapse">'+(col?'▸':'▾')+'</button>')+'</div>';
-if(!col){items.forEach(function(i){
+if(!col){if(s.pack&&!tpl&&!e&&items.length)h+='<div class="colh"><span>Need</span><span>Packed</span></div>';items.forEach(function(i){
 var ids=' data-c="'+k.id+'" data-i="'+i.id+'"';
-h+='<div class="item'+(i.done?' done':'')+(tpl?' tp':'')+'" data-row="'+i.id+'">'+(tpl?'':'<button class="chk" data-a="done"'+ids+' aria-label="Tick '+esc(i.text)+'"><span>✓</span></button>')+(e?'<input class="txt" data-a="itemtxt"'+ids+' value="'+esc(i.text)+'">':'<span class="txt">'+esc(i.text)+'</span>');
-if(s.pack)h+=(tpl?'<div class="qty"><button data-a="dec"'+ids+' aria-label="Fewer">−</button><output>'+i.qty+'</output><button data-a="inc"'+ids+' aria-label="More">+</button></div>':'')+(tpl?'':'<button class="buy'+(i.buy?' on':'')+'" data-a="buy"'+ids+' aria-label="Needs purchasing" aria-pressed="'+!!i.buy+'">🛒</button>');
+h+='<div class="item'+(i.done?' done':'')+(tpl?' tp':'')+(e&&s.pack&&!tpl?' ed':'')+'" data-row="'+i.id+'">'+(tpl?'':'<button class="chk" data-a="done"'+ids+' aria-label="Tick '+esc(i.text)+'"><span>✓</span></button>')+(e?'<input class="txt" data-a="itemtxt"'+ids+' value="'+esc(i.text)+'">':'<span class="txt">'+esc(i.text)+'</span>');
+if(s.pack)h+=(tpl?'<div class="qty"><button data-a="dec"'+ids+' aria-label="Fewer">−</button><output>'+i.qty+'</output><button data-a="inc"'+ids+' aria-label="More">+</button></div>':nps(i,ids))+(tpl?'':'<button class="buy'+(i.buy?' on':'')+'" data-a="buy"'+ids+' aria-label="Needs purchasing" aria-pressed="'+!!i.buy+'">🛒</button>');
 if(e&&!(!tpl&&s.pack&&ui.buyOnly))h+='<button class="grip" data-a="grip"'+ids+' aria-label="Drag to reorder">≡</button>';
 if(e)h+='<button class="x" data-a="delitem"'+ids+' aria-label="Delete item">✕</button>';
-if(s.pack&&!tpl)h+=sub(i,ids);
 h+='</div>'});
 if(!items.length)h+='<div class="item"><span class="txt" style="color:var(--mute)">No items yet</span></div>';
 h+='<div class="add"><input type="text" data-add="'+k.id+'" placeholder="Add '+(s.pack?'an item':'a task')+'…" aria-label="Add to '+esc(k.name)+'"><button class="btn" data-a="add" data-c="'+k.id+'">Add</button></div>'}
