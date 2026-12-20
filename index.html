@@ -96,6 +96,19 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:0 0 
 .colh{display:flex;justify-content:flex-end;gap:6px;padding:6px 10px 0 0;color:var(--mute);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .colh span{width:70px;text-align:center}
 .colh::after{content:"";width:36px}
+.leg{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px;display:grid;gap:10px}
+.leg-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.leg-h b{font-size:17px;overflow-wrap:anywhere}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fld{min-width:0}
+.fld.w{grid-column:1/-1}
+.fld small{display:block;color:var(--mute);font-size:12px;margin-bottom:2px}
+.fld input{width:100%;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:0 12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:700;background:var(--buy-bg);border:1px solid var(--buy)}
+.chip.star{background:var(--buy);color:#1b1500}
+.chip.tot{background:none;border-color:var(--line);color:var(--mute)}
+.sum{background:var(--ink);color:var(--bg);border-radius:16px;padding:14px;margin-bottom:12px;display:grid;gap:6px}
 .ed .lbl.el{display:inline}
 .ed .txt{flex:1 1 130px}
 .ed .grip,.ed .x{order:1}
@@ -141,6 +154,34 @@ norm(S);
 var ui={view:'home',cur:null,tab:null,edit:false,buyOnly:false,armed:null,focus:null,collapsed:{},sel:{},newname:'',err:false,panel:false,importText:'',msg:'',pushOn:false,pushLists:{}};
 function norm(d){var f=function(secs){(secs||[]).forEach(function(s){(s.cats||[]).forEach(function(c){(c.items||[]).forEach(function(i){if(i.qty==null)i.qty=1;if(i.packed==null)i.packed=i.done?i.qty:0})})})};f(d.tpl&&d.tpl.sections);(d.lists||[]).forEach(function(l){f(l.sections)})}
 function sync(i){i.done=(i.packed||0)>=i.qty}
+function lg0(d){if(!d.lug)d.lug={on:false,legs:[]};if(!d.lug.legs)d.lug.legs=[];return d.lug}
+function num(v){var n=parseFloat(v);return isFinite(n)?n:null}
+function lname(l,i){return l.name||l.carrier||(l.type==='rail'?'Rail ':'Flight ')+(i+1)}
+function fld(l,f,label,n,ph,w){return'<div class="fld'+(w?' w':'')+'"><small>'+label+'</small><input data-a="lugf" data-g="'+l.id+'" data-f="'+f+'" '+(n?'type="number" inputmode="decimal" min="0" step="0.5"':'type="text"')+' value="'+esc(l[f]||'')+'" placeholder="'+ph+'" aria-label="'+label+'"></div>'}
+function lugView(d){
+var L=lg0(d),h='<div class="sec-set"><label><input type="checkbox" data-a="lugon"'+(L.on?' checked':'')+'><span>Track luggage limits for this trip</span></label></div>';
+if(!L.on)return h+'<p class="hint">Switch this on to record baggage allowances for each flight or train and see which is the most restrictive. Limits are per person.</p>';
+var legs=L.legs;
+var ck=function(l){return num(l.ck)},co=function(l){return num(l.co)},cb=function(l){return num(l.cb)},ob=function(l){return num(l.ob)};
+var tt=function(l){var a=num(l.ck),b=num(l.co);return a!=null&&b!=null?a+b:null};
+function mn(fn){var m=null;legs.forEach(function(l){var v=fn(l);if(v!=null&&(m==null||v<m))m=v});return m}
+function who(fn,m){return legs.map(function(l,i){return fn(l)===m?lname(l,i):null}).filter(Boolean).join(', ')}
+function flag(fn,l){var vs=legs.map(fn).filter(function(v){return v!=null}),v=fn(l);return v!=null&&vs.length>1&&v===Math.min.apply(null,vs)&&Math.max.apply(null,vs)>v}
+var mT=mn(tt),mCk=mn(ck),mCo=mn(co),mCb=mn(cb),mOb=mn(ob),ln='';
+if(mT!=null)ln+='<div>★ Most restrictive total: <b>'+mT+' kg</b> check-in + carry-on ('+esc(who(tt,mT))+')</div>';
+if(mCk!=null)ln+='<div>Lowest check-in: <b>'+mCk+' kg</b> ('+esc(who(ck,mCk))+')</div>';
+if(mCo!=null)ln+='<div>Lowest carry-on: <b>'+mCo+' kg</b> ('+esc(who(co,mCo))+')</div>';
+if(mCb!=null||mOb!=null)ln+='<div>Fewest bags: '+(mCb!=null?'<b>'+mCb+'</b> checked':'')+(mCb!=null&&mOb!=null?' · ':'')+(mOb!=null?'<b>'+mOb+'</b> carry-on':'')+'</div>';
+h+=ln?'<div class="sum"><b>Plan for each person</b>'+ln+'</div>':'<p class="hint">Add a trip and fill in its limits to see the most restrictive one. Limits are per person.</p>';
+legs.forEach(function(l,i){
+var t=tt(l),ch='';
+if(flag(tt,l))ch+='<span class="chip star">★ Most restrictive total</span>';
+if(t!=null)ch+='<span class="chip tot">Total '+t+' kg</span>';
+if(flag(ck,l))ch+='<span class="chip">Lowest check-in</span>';
+if(flag(co,l))ch+='<span class="chip">Lowest carry-on</span>';
+h+='<div class="leg"><div class="leg-h"><b>'+(l.type==='rail'?'🚆':'✈️')+' '+esc(lname(l,i))+'</b><button class="btn danger'+(ui.armed==='lg'+l.id?' armed':'')+'" data-a="delleg" data-g="'+l.id+'">'+(ui.armed==='lg'+l.id?'Sure?':'Delete')+'</button></div>'+(ch?'<div class="chips">'+ch+'</div>':'')+
+'<div class="lgrid">'+fld(l,'name','Route or label',0,'e.g. Brisbane to Singapore',1)+fld(l,'carrier','Carrier',0,'e.g. Qantas',1)+fld(l,'ck','Check-in (kg)',1,'kg')+fld(l,'co','Carry-on (kg)',1,'kg')+fld(l,'cb','Checked bags',1,'number')+fld(l,'ob','Carry-on bags',1,'number')+fld(l,'size','Bag size and other rules',0,'e.g. carry-on 56×36×23 cm; 1 personal item',1)+'</div></div>'});
+return h+'<div class="tools"><button class="btn on" data-a="addleg" data-t="flight">+ Flight</button><button class="btn on" data-a="addleg" data-t="rail">+ Rail trip</button></div><p class="hint">Check-in and carry-on limits are per person. Leave a box empty if the carrier doesn’t set that limit.</p>'}
 function prog(x){var n=0,t=0;x.cats.forEach(function(c){c.items.forEach(function(i){if(x.pack){t+=i.qty||1;n+=Math.min(i.packed||0,i.qty||1)}else{t++;if(i.done)n++}})});return[n,t]}
 function pkUnits(k){var n=0,t=0;k.items.forEach(function(i){t+=i.qty||1;n+=Math.min(i.packed||0,i.qty||1)});return n+'/'+t+' packed'}
 function nps(i,ids){var p=i.packed||0;return'<div class="ng"><span class="lbl el">Need</span><div class="qty c"><button data-a="dec"'+ids+' aria-label="Fewer needed">−</button><output>'+i.qty+'</output><button data-a="inc"'+ids+' aria-label="More needed">+</button></div></div><div class="ng"><span class="lbl el">Packed</span><div class="qty c'+(p>=i.qty?' full':'')+'"><button data-a="pdec"'+ids+' aria-label="Fewer packed">−</button><output>'+p+'</output><button data-a="pinc"'+ids+' aria-label="More packed">+</button></div></div>'}
@@ -181,13 +222,14 @@ h+='</div>'});
 if(ui.err)h+='<div class="err">Pick at least one category.</div>';
 return h+'<div class="tools"><button class="btn on" data-a="create">Create list</button></div>'}
 function docView(){
-var tpl=ui.view==='tpl',d=doc(),s=sec(),e=ui.edit||tpl;ui.tab=s.id;
+var tpl=ui.view==='tpl',d=doc(),lg=!tpl&&ui.tab==='luggage',s=lg?d.sections[0]:sec(),e=ui.edit||tpl;if(!lg)ui.tab=s.id;
 var h='<header><button class="btn" data-a="back">‹ Lists</button>'+(tpl?'<h1>Defaults</h1>':'<input class="title" data-a="title" value="'+esc(d.name)+'" aria-label="List name"><button class="btn'+(ui.edit?' on':'')+'" data-a="edit">'+(ui.edit?'Done':'Edit')+'</button>')+'</header>';
 if(tpl)h+='<p class="hint">These are the starting categories and items for every new list. Changes here don’t alter lists you’ve already made, unless you tick the option below when adding items.</p>';
 if(tpl&&S.lists.length){h+='<div class="sec-set"><label><input type="checkbox" data-a="pushon"'+(ui.pushOn?' checked':'')+'><span>Also add new items to my existing lists</span></label>';
 if(ui.pushOn){S.lists.forEach(function(l){h+='<label style="padding-left:34px"><input type="checkbox" data-a="pushlist" data-l="'+l.id+'"'+(ui.pushLists[l.id]?' checked':'')+'><span>'+esc(l.name)+'</span></label>'});h+='<p class="hint" style="margin:0">Each item goes into the matching section and category of the lists you tick. Lists without that category are skipped.</p>'}
 h+='</div>'}
-h+='<nav class="tabs">'+d.sections.map(function(x){var pr=prog(x),n=pr[0],t=pr[1],ic=0;x.cats.forEach(function(c){ic+=c.items.length});return'<button class="tab'+(x.id===s.id?' on':'')+'" data-a="tab" data-s="'+x.id+'"><b>'+esc(x.name)+'</b><small>'+(tpl?ic+' items':n+' of '+t+(x.pack?' packed':' done'))+'</small></button>'}).join('')+(e?'<button class="tab" data-a="addsec"><b>+ Section</b><small>Add new</small></button>':'')+'</nav>';
+h+='<nav class="tabs">'+d.sections.map(function(x){var pr=prog(x),n=pr[0],t=pr[1],ic=0;x.cats.forEach(function(c){ic+=c.items.length});return'<button class="tab'+(x.id===s.id&&!lg?' on':'')+'" data-a="tab" data-s="'+x.id+'"><b>'+esc(x.name)+'</b><small>'+(tpl?ic+' items':n+' of '+t+(x.pack?' packed':' done'))+'</small></button>'}).join('')+(tpl?'':'<button class="tab'+(lg?' on':'')+'" data-a="tab" data-s="luggage"><b>Luggage</b><small>'+(d.lug&&d.lug.on?d.lug.legs.length+(d.lug.legs.length===1?' trip':' trips'):'Limits')+'</small></button>')+(e?'<button class="tab" data-a="addsec"><b>+ Section</b><small>Add new</small></button>':'')+'</nav>';
+if(lg)return h+lugView(d);
 if(!tpl){var pr=prog(s);h+=bar(pr[0],pr[1]);
 var tools='';
 if(s.pack){var nb=0;s.cats.forEach(function(k){k.items.forEach(function(i){if(i.buy)nb++})});tools+='<button class="btn'+(ui.buyOnly?' on':'')+'" data-a="buyonly">🛒 To buy ('+nb+')</button>'}
@@ -232,13 +274,15 @@ var b=ev.target.closest('[data-a]');if(!b||b.tagName==='INPUT'||b.tagName==='TEX
 var a=b.dataset.a,c=b.dataset.c,i=b.dataset.i,l=b.dataset.l,d,s,r,it;
 if(a==='grip')return;
 if(a==='toastok'){hideUndo();return}
+if(a==='addleg'){lg0(doc()).legs.push({id:uid(),type:b.dataset.t,name:'',carrier:'',ck:'',co:'',cb:'',ob:'',size:''});save();render();return}
+if(a==='delleg'){if(arm('lg'+b.dataset.g)){var LL=lg0(doc());LL.legs=LL.legs.filter(function(x){return x.id!==b.dataset.g});save();render()}return}
 if(a==='undo'){var u=ui.undo;if(u){u.k.items.splice(Math.min(u.i,u.k.items.length),0,u.it);save()}hideUndo();render();return}
 if(a==='back'){go('home');return}
 if(a==='backup'){ui.panel=!ui.panel;ui.msg='';ui.armed=null;render();return}
 if(a==='exp'){var js=exportJSON();try{var bl=new Blob([js],{type:'application/json'}),u=URL.createObjectURL(bl),an=document.createElement('a');an.href=u;an.download='holiday-checklist-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(an);an.click();an.remove();setTimeout(function(){URL.revokeObjectURL(u)},2000);ui.msg='Backup downloaded. If nothing happened, use Copy as text instead.'}catch(e){ui.importText=js;ui.msg='Download isn’t available here. The backup text is in the box below: select it all and copy it.'}render();return}
 if(a==='copy'){var js2=exportJSON();var fb=function(){ui.importText=js2;ui.msg='Couldn’t copy automatically. The backup text is in the box below: select it all and copy it.';render()};try{navigator.clipboard.writeText(js2).then(function(){ui.msg='Backup copied. Paste it into a note or message to keep it.';render()},fb)}catch(e){fb()}return}
 if(a==='impreplace'){var dd=parseBackup(ui.importText);if(!dd){ui.msg='That doesn’t look like a backup. Choose a file or paste the backup text first.';render();return}if(arm('imp')){S=dd;save();ui.importText='';ui.cur=null;ui.msg='Imported. Everything has been replaced.';render()}return}
-if(a==='impadd'){var d2=parseBackup(ui.importText);if(!d2){ui.msg='That doesn’t look like a backup. Choose a file or paste the backup text first.';render();return}d2.lists.forEach(function(x){S.lists.push({id:uid(),name:x.name||'Imported list',created:x.created||Date.now(),sections:reid(x.sections)})});save();ui.importText='';ui.msg='Added '+d2.lists.length+' list(s). Your defaults were left as they are.';render();return}
+if(a==='impadd'){var d2=parseBackup(ui.importText);if(!d2){ui.msg='That doesn’t look like a backup. Choose a file or paste the backup text first.';render();return}d2.lists.forEach(function(x){S.lists.push({id:uid(),name:x.name||'Imported list',created:x.created||Date.now(),sections:reid(x.sections),lug:x.lug||{on:false,legs:[]}})});save();ui.importText='';ui.msg='Added '+d2.lists.length+' list(s). Your defaults were left as they are.';render();return}
 if(a==='opentpl'){go('tpl');return}
 if(a==='open'){ui.cur=l;go('list');return}
 if(a==='new'){ui.sel={};S.tpl.sections.forEach(function(x){x.cats.forEach(function(k){ui.sel[k.id]=true})});ui.newname='';ui.err=false;go('new');return}
@@ -247,7 +291,7 @@ if(a==='selsec'){var sc=S.tpl.sections.find(function(x){return x.id===b.dataset.
 if(a==='create'){var secs=[];S.tpl.sections.forEach(function(ts){var cs=ts.cats.filter(function(k){return ui.sel[k.id]});if(cs.length)secs.push({id:ts.id,name:ts.name,pack:ts.pack,cats:cs})});
 if(!secs.length){ui.err=true;render();return}
 var nl={id:uid(),name:ui.newname.trim()||'My holiday',created:Date.now(),sections:newIds(secs)};S.lists.unshift(nl);save();ui.cur=nl.id;go('list');return}
-if(a==='dup'){var o=S.lists.find(function(x){return x.id===l});S.lists.unshift({id:uid(),name:o.name+' (copy)',created:Date.now(),sections:newIds(o.sections)});save();render();return}
+if(a==='dup'){var o=S.lists.find(function(x){return x.id===l});S.lists.unshift({id:uid(),name:o.name+' (copy)',created:Date.now(),sections:newIds(o.sections),lug:JSON.parse(JSON.stringify(o.lug||{on:false,legs:[]}))});save();render();return}
 if(a==='dellist'){if(arm('dl'+l)){S.lists=S.lists.filter(function(x){return x.id!==l});save();render()}return}
 d=doc();s=sec();
 if(a==='tab'){ui.tab=b.dataset.s;ui.buyOnly=false;render();return}
@@ -274,6 +318,8 @@ document.addEventListener('input',function(ev){var x=ev.target.dataset.a;if(x===
 document.addEventListener('change',function(ev){
 var t=ev.target,a=t.dataset.a;if(!a)return;
 if(a==='file'){var f=t.files&&t.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){ui.importText=String(rd.result);ui.msg=parseBackup(ui.importText)?'File loaded. Now choose Replace all data or Add as new lists.':'That file doesn’t look like a backup from this app.';render()};rd.onerror=function(){ui.msg='Couldn’t read that file.';render()};rd.readAsText(f);return}
+if(a==='lugon'){lg0(doc()).on=t.checked;save();render();return}
+if(a==='lugf'){var lgl=lg0(doc()).legs.find(function(x){return x.id===t.dataset.g});if(lgl){lgl[t.dataset.f]=t.value;save()}setTimeout(function(){var ae=document.activeElement;if(!ae||!ae.dataset||ae.dataset.a!=='lugf')render()},0);return}
 if(a==='pushon'){ui.pushOn=t.checked;ui.pushLists={};if(t.checked)S.lists.forEach(function(l){ui.pushLists[l.id]=true});render();return}
 if(a==='pushlist'){ui.pushLists[t.dataset.l]=t.checked;return}
 if(a==='selcat'){ui.sel[t.dataset.c]=t.checked;ui.err=false;render();return}
