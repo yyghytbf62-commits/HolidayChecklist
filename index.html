@@ -119,6 +119,13 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:0 0 
 .tab.on .ring i{background:var(--ink)}
 .ring.full{--rc:var(--ok)}
 .bar.full i{background:var(--ok)}
+.seg{display:flex;flex:1 1 100%;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.seg button{flex:1 1 auto;min-height:44px;padding:0 10px;border:0;background:none;font-weight:600;font-size:14px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.dayt{flex:0 0 36px;width:36px;height:36px;border-radius:12px;border:1.5px solid var(--line);background:none;font-size:17px;opacity:.55}
+.dayt.on{background:var(--accent);border-color:var(--accent);opacity:1}
+.ed .dayt{order:1}
 .ed .txt{flex:1 1 130px}
 .ed .grip,.ed .x{order:1}
 .ed .ng,.ed .buy{order:2}
@@ -160,9 +167,10 @@ C('Before leaving home',['Passport and wallet in bag','Phone, charger and ticket
 var S=null;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!S.lists||!S.tpl)S={tpl:{sections:defaults()},lists:[]};
 norm(S);
-var ui={view:'home',cur:null,tab:null,edit:false,buyOnly:false,armed:null,focus:null,collapsed:{},sel:{},newname:'',err:false,panel:false,importText:'',msg:'',pushOn:false,pushLists:{}};
-function norm(d){var f=function(secs){(secs||[]).forEach(function(s){(s.cats||[]).forEach(function(c){(c.items||[]).forEach(function(i){if(i.qty==null)i.qty=1;if(i.packed==null)i.packed=i.done?i.qty:0})})})};f(d.tpl&&d.tpl.sections);(d.lists||[]).forEach(function(l){f(l.sections)})}
+var ui={view:'home',cur:null,tab:null,edit:false,buyOnly:false,armed:null,focus:null,collapsed:{},sel:{},newname:'',err:false,panel:false,importText:'',msg:'',pushOn:false,pushLists:{},dayF:'all'};
+function norm(d){var f=function(secs){(secs||[]).forEach(function(s){if(s.day==null)s.day=!!s.pack||/final/i.test(s.name||'');(s.cats||[]).forEach(function(c){(c.items||[]).forEach(function(i){if(i.qty==null)i.qty=1;if(i.packed==null)i.packed=i.done?i.qty:0})})})};f(d.tpl&&d.tpl.sections);(d.lists||[]).forEach(function(l){f(l.sections)})}
 function sync(i){i.done=(i.packed||0)>=i.qty}
+function dayChips(s,nl,dl){var w=s.pack?'Leave day':'Day of',v=ui.dayF;function b(k,l){return'<button class="'+(v===k?'on':'')+'" data-a="dayf" data-v="'+k+'">'+l+'</button>'}return'<div class="seg" role="group" aria-label="Filter by timing">'+b('all','All')+b('now','Can do now ('+nl+')')+b('day','🗓 '+w+' ('+dl+')')+'</div>'}
 function lg0(d){if(!d.lug)d.lug={on:false,legs:[]};if(!d.lug.legs)d.lug.legs=[];return d.lug}
 function num(v){var n=parseFloat(v);return isFinite(n)?n:null}
 function lname(l,i){return l.name||l.carrier||(l.type==='rail'?'Rail ':'Flight ')+(i+1)}
@@ -242,28 +250,31 @@ h+='<nav class="tabs">'+d.sections.map(function(x){var pr=prog(x),n=pr[0],t=pr[1
 if(lg)return h+lugView(d);
 if(!tpl){var pr=prog(s);h+=bar(pr[0],pr[1]);if(pr[1]&&pr[0]>=pr[1])h+='<p class="hint" style="color:var(--ok);font-weight:700;margin-top:-6px">✓ Section complete</p>';
 var tools='';
+if(s.day){var nl=0,dl=0;s.cats.forEach(function(k){k.items.forEach(function(i){if(!i.done){if(i.day)dl++;else nl++}})});tools+=dayChips(s,nl,dl)}
 if(s.pack){var nb=0;s.cats.forEach(function(k){k.items.forEach(function(i){if(i.buy)nb++})});tools+='<button class="btn'+(ui.buyOnly?' on':'')+'" data-a="buyonly">🛒 To buy ('+nb+')</button>'}
 tools+='<button class="btn'+(ui.armed==='reset'?' armed':'')+'" data-a="reset">'+(ui.armed==='reset'?'Tap again to clear ticks':'Clear ticks')+'</button>';
 h+='<div class="tools">'+tools+'</div>'}
-if(e){h+='<div class="sec-set"><input type="text" data-a="secname" value="'+esc(s.name)+'" aria-label="Section name"><label><input type="checkbox" data-a="secpack"'+(s.pack?' checked':'')+'> Packing mode (quantities'+(tpl?'':' and 🛒 buy flag')+')</label><div class="row"><button class="btn" data-a="secleft">← Move</button><button class="btn" data-a="secright">Move →</button>'+(d.sections.length>1?'<button class="btn danger'+(ui.armed==='delsec'?' armed':'')+'" data-a="delsec">'+(ui.armed==='delsec'?'Tap again to delete':'Delete section')+'</button>':'')+'</div></div>'}
+if(e){h+='<div class="sec-set"><input type="text" data-a="secname" value="'+esc(s.name)+'" aria-label="Section name"><label><input type="checkbox" data-a="secpack"'+(s.pack?' checked':'')+'> Packing mode (quantities'+(tpl?'':' and 🛒 buy flag')+')</label><label><input type="checkbox" data-a="secday"'+(s.day?' checked':'')+'> Allow marking items as leave day / day of (🗓)</label><div class="row"><button class="btn" data-a="secleft">← Move</button><button class="btn" data-a="secright">Move →</button>'+(d.sections.length>1?'<button class="btn danger'+(ui.armed==='delsec'?' armed':'')+'" data-a="delsec">'+(ui.armed==='delsec'?'Tap again to delete':'Delete section')+'</button>':'')+'</div></div>'}
 var shown=0;
 s.cats.forEach(function(k){
-var items=k.items.filter(function(i){return!(!tpl&&s.pack&&ui.buyOnly)||i.buy});
-if(!tpl&&ui.buyOnly&&s.pack&&!items.length&&!e)return;shown++;
+var filt=!tpl&&((s.pack&&ui.buyOnly)||(s.day&&ui.dayF!=='all'));
+var items=k.items.filter(function(i){if(!tpl&&s.pack&&ui.buyOnly&&!i.buy)return false;if(!tpl&&s.day){if(ui.dayF==='now'&&i.day)return false;if(ui.dayF==='day'&&!i.day)return false}return true});
+if(filt&&!items.length&&!e)return;shown++;
 var dn=0;k.items.forEach(function(i){if(i.done)dn++});
 var col=ui.collapsed[k.id]&&!e;
 h+='<section class="cat"><div class="cat-h">'+(e?'<input class="name" data-a="catname" data-c="'+k.id+'" value="'+esc(k.name)+'" aria-label="Category name">':'<button class="name" data-a="fold" data-c="'+k.id+'">'+esc(k.name)+'</button>')+'<span class="cnt">'+(tpl?k.items.length:(s.pack?pkUnits(k):dn+'/'+k.items.length))+'</span>'+(e?'<button class="x'+(ui.armed==='dc'+k.id?' armed':'')+'" data-a="delcat" data-c="'+k.id+'" aria-label="Delete category">'+(ui.armed==='dc'+k.id?'Sure?':'🗑')+'</button>':'<button class="chev" data-a="fold" data-c="'+k.id+'" aria-label="Expand or collapse">'+(col?'▸':'▾')+'</button>')+'</div>';
 if(!col){if(s.pack&&!tpl&&!e&&items.length)h+='<div class="colh"><span>Need</span><span>Packed</span></div>';items.forEach(function(i){
 var ids=' data-c="'+k.id+'" data-i="'+i.id+'"';
-h+='<div class="item'+(i.done?' done':'')+(tpl?' tp':'')+(e&&s.pack&&!tpl?' ed':'')+'" data-row="'+i.id+'">'+(tpl?'':'<button class="chk" data-a="done"'+ids+' aria-label="Tick '+esc(i.text)+'"><span>✓</span></button>')+(e?'<input class="txt" data-a="itemtxt"'+ids+' value="'+esc(i.text)+'">':'<span class="txt">'+esc(i.text)+'</span>');
+h+='<div class="item'+(i.done?' done':'')+(tpl?' tp':'')+(e&&s.pack&&!tpl?' ed':'')+'" data-row="'+i.id+'">'+(tpl?'':'<button class="chk" data-a="done"'+ids+' aria-label="Tick '+esc(i.text)+'"><span>✓</span></button>')+(e?'<input class="txt" data-a="itemtxt"'+ids+' value="'+esc(i.text)+'">':'<span class="txt">'+esc(i.text)+(i.day&&s.day?' <span class="dayb" title="'+(s.pack?'Leave day':'Day of')+'">🗓</span>':'')+'</span>');
 if(s.pack)h+=(tpl?'<div class="qty"><button data-a="dec"'+ids+' aria-label="Fewer">−</button><output>'+i.qty+'</output><button data-a="inc"'+ids+' aria-label="More">+</button></div>':nps(i,ids))+(tpl?'':'<button class="buy'+(i.buy?' on':'')+'" data-a="buy"'+ids+' aria-label="Needs purchasing" aria-pressed="'+!!i.buy+'">🛒</button>');
-if(e&&!(!tpl&&s.pack&&ui.buyOnly))h+='<button class="grip" data-a="grip"'+ids+' aria-label="Drag to reorder">≡</button>';
+if(e&&s.day)h+='<button class="dayt'+(i.day?' on':'')+'" data-a="dayt"'+ids+' aria-label="Mark as '+(s.pack?'leave day only':'day of')+'" aria-pressed="'+!!i.day+'">🗓</button>';
+if(e&&!filt)h+='<button class="grip" data-a="grip"'+ids+' aria-label="Drag to reorder">≡</button>';
 if(e)h+='<button class="x" data-a="delitem"'+ids+' aria-label="Delete item">✕</button>';
 h+='</div>'});
 if(!items.length)h+='<div class="item"><span class="txt" style="color:var(--mute)">No items yet</span></div>';
 h+='<div class="add"><input type="text" data-add="'+k.id+'" placeholder="Add '+(s.pack?'an item':'a task')+'…" aria-label="Add to '+esc(k.name)+'"><button class="btn" data-a="add" data-c="'+k.id+'">Add</button></div>'}
 h+='</section>'});
-if(!shown)h+='<div class="empty">Nothing flagged to buy. Tap 🛒 on an item to flag it.</div>';
+if(!shown)h+='<div class="empty">'+(!tpl&&s.pack&&ui.buyOnly?'Nothing flagged to buy. Tap 🛒 on an item to flag it.':(!tpl&&s.day&&ui.dayF!=='all'?'Nothing to show in this view.':'No categories yet. Tap Edit to add one.'))+'</div>';
 if(e)h+='<div class="sec-set"><div class="row"><input type="text" data-newcat placeholder="New category name" style="flex:1;min-width:0"><button class="btn on" data-a="addcat">Add category</button></div></div>'+(tpl?'':'<p class="hint">Edit mode: rename anything, add or remove categories, and reorder or delete sections.</p>');
 return h}
 function render(){
@@ -277,8 +288,8 @@ save();ui.focus=c;render();if(m)toast(m)}
 var undoT=null;
 function hideUndo(){clearTimeout(undoT);ui.undo=null;var el=document.getElementById('snack');if(el)el.hidden=true}
 function showUndo(u){hideUndo();ui.undo=u;var el=document.getElementById('snack');el.innerHTML='<span>Item deleted</span><button data-a="undo">Undo</button>';el.hidden=false;undoT=setTimeout(hideUndo,7000)}
-function go(v){hideUndo();ui.view=v;ui.edit=false;ui.buyOnly=false;ui.tab=null;ui.armed=null;render();window.scrollTo(0,0)}
-function newIds(secs){return secs.map(function(s){return{id:uid(),name:s.name,pack:s.pack,cats:s.cats.map(function(c){return{id:uid(),name:c.name,items:c.items.map(function(i){return{id:uid(),text:i.text,done:false,qty:i.qty||1,packed:0,buy:!!i.buy}})}})}})}
+function go(v){hideUndo();ui.dayF='all';ui.view=v;ui.edit=false;ui.buyOnly=false;ui.tab=null;ui.armed=null;render();window.scrollTo(0,0)}
+function newIds(secs){return secs.map(function(s){return{id:uid(),name:s.name,pack:s.pack,day:s.day,cats:s.cats.map(function(c){return{id:uid(),name:c.name,items:c.items.map(function(i){return{id:uid(),text:i.text,done:false,qty:i.qty||1,packed:0,buy:!!i.buy,day:!!i.day}})}})}})}
 document.addEventListener('click',function(ev){
 var b=ev.target.closest('[data-a]');if(!b||b.tagName==='INPUT'||b.tagName==='TEXTAREA')return;
 var a=b.dataset.a,c=b.dataset.c,i=b.dataset.i,l=b.dataset.l,d,s,r,it;
@@ -298,7 +309,7 @@ if(a==='open'){ui.cur=l;go('list');return}
 if(a==='new'){ui.sel={};S.tpl.sections.forEach(function(x){x.cats.forEach(function(k){ui.sel[k.id]=true})});ui.newname='';ui.err=false;go('new');return}
 if(a==='selcat'){return}
 if(a==='selsec'){var sc=S.tpl.sections.find(function(x){return x.id===b.dataset.s});var all=sc.cats.every(function(k){return ui.sel[k.id]});sc.cats.forEach(function(k){ui.sel[k.id]=!all});render();return}
-if(a==='create'){var secs=[];S.tpl.sections.forEach(function(ts){var cs=ts.cats.filter(function(k){return ui.sel[k.id]});if(cs.length)secs.push({id:ts.id,name:ts.name,pack:ts.pack,cats:cs})});
+if(a==='create'){var secs=[];S.tpl.sections.forEach(function(ts){var cs=ts.cats.filter(function(k){return ui.sel[k.id]});if(cs.length)secs.push({id:ts.id,name:ts.name,pack:ts.pack,day:ts.day,cats:cs})});
 if(!secs.length){ui.err=true;render();return}
 var nl={id:uid(),name:ui.newname.trim()||'My holiday',created:Date.now(),sections:newIds(secs)};S.lists.unshift(nl);save();ui.cur=nl.id;go('list');return}
 if(a==='dup'){var o=S.lists.find(function(x){return x.id===l});S.lists.unshift({id:uid(),name:o.name+' (copy)',created:Date.now(),sections:newIds(o.sections),lug:JSON.parse(JSON.stringify(o.lug||{on:false,legs:[]}))});save();render();return}
@@ -307,6 +318,7 @@ d=doc();s=sec();
 if(a==='tab'){ui.tab=b.dataset.s;ui.buyOnly=false;render();return}
 if(a==='edit'){ui.edit=!ui.edit;render();return}
 if(a==='buyonly'){ui.buyOnly=!ui.buyOnly;render();return}
+if(a==='dayf'){ui.dayF=b.dataset.v;render();return}
 if(a==='fold'){ui.collapsed[c]=!ui.collapsed[c];render();return}
 if(a==='reset'){if(arm('reset')){s.cats.forEach(function(k){k.items.forEach(function(x){x.done=false;x.packed=0})});save();render()}return}
 if(a==='addsec'){var n={id:uid(),name:'New section',pack:false,cats:[]};d.sections.push(n);ui.tab=n.id;save();render();return}
@@ -321,6 +333,7 @@ else if(a==='inc'){it.qty=Math.min(99,it.qty+1);sync(it)}
 else if(a==='dec'){it.qty=Math.max(1,it.qty-1);it.packed=Math.min(it.packed||0,it.qty);sync(it)}
 else if(a==='pinc'){it.packed=Math.min(it.qty,(it.packed||0)+1);sync(it)}
 else if(a==='pdec'){it.packed=Math.max(0,(it.packed||0)-1);sync(it)}
+else if(a==='dayt')it.day=!it.day;
 else if(a==='buy')it.buy=!it.buy;
 else if(a==='delitem'){var di=r[0].items.indexOf(it);r[0].items.splice(di,1);showUndo({k:r[0],i:di,it:it})}
 save();render()});
@@ -337,6 +350,7 @@ if(a==='newname')return;
 var d=doc(),s=sec();
 if(a==='title')d.name=t.value.trim()||'My holiday';
 else if(a==='secname'){s.name=t.value.trim()||'Section';save();render();return}
+else if(a==='secday'){s.day=t.checked;if(!s.day)ui.dayF='all';save();render();return}
 else if(a==='secpack'){s.pack=t.checked;if(s.pack)s.cats.forEach(function(k){k.items.forEach(function(x){x.qty=x.qty||1;x.packed=x.done?x.qty:(x.packed||0);sync(x)})});save();render();return}
 else if(a==='catname'){find(t.dataset.c)[0].name=t.value.trim()||'Category'}
 else if(a==='itemtxt'){var r=find(t.dataset.c,t.dataset.i);if(r[1])r[1].text=t.value.trim()||r[1].text}
